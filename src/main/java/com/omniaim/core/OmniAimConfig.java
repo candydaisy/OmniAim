@@ -1,9 +1,19 @@
 package com.omniaim.core;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 
 /** Settings plus learned per-slice state, stored as config/omniaim.json. */
 public final class OmniAimConfig {
+	private static final System.Logger LOG = System.getLogger("omniaim");
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	private static final OmniAimConfig DEFAULTS = new OmniAimConfig();
+
 	public int slices = 8;
 	public int historyMs = 150;
 	public double targetRange = 6.0;
@@ -20,6 +30,67 @@ public final class OmniAimConfig {
 
 	public OmniAimConfig() {
 		resetArrays();
+	}
+
+	/** Never throws: a missing or broken file gives defaults. */
+	public static OmniAimConfig load(Path p) {
+		OmniAimConfig c = null;
+		if (Files.exists(p)) {
+			try {
+				c = GSON.fromJson(Files.readString(p), OmniAimConfig.class);
+			} catch (Exception e) {
+				LOG.log(System.Logger.Level.WARNING, "OmniAim: unreadable " + p + ", using defaults", e);
+			}
+		}
+		if (c == null) c = new OmniAimConfig();
+		c.sanitize();
+		return c;
+	}
+
+	/** Writes a temp file then moves it into place, so a crash mid-write can't corrupt learning. */
+	public void save(Path p) {
+		try {
+			sanitize();
+			Files.createDirectories(p.toAbsolutePath().getParent());
+			Path tmp = p.resolveSibling(p.getFileName() + ".tmp");
+			Files.writeString(tmp, GSON.toJson(this));
+			Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+		} catch (IOException e) {
+			LOG.log(System.Logger.Level.WARNING, "OmniAim: could not save " + p, e);
+		}
+	}
+
+	public void sanitize() {
+		if (slices < 4 || slices > 64 || Integer.bitCount(slices) != 1) {
+			LOG.log(System.Logger.Level.WARNING, "OmniAim: slices must be a power of two from 4 to 64, got " + slices + ", using 8");
+			slices = 8;
+		}
+		if (historyMs < 10 || historyMs > 2000) historyMs = DEFAULTS.historyMs;
+		targetRange = positive(targetRange, DEFAULTS.targetRange);
+		targetCone = positive(targetCone, DEFAULTS.targetCone);
+		refAngle = positive(refAngle, DEFAULTS.refAngle);
+		baseStep = positive(baseStep, DEFAULTS.baseStep);
+		minStep = positive(minStep, DEFAULTS.minStep);
+		minMult = positive(minMult, DEFAULTS.minMult);
+		maxMult = positive(maxMult, DEFAULTS.maxMult);
+		if (!(hitDecay > 0 && hitDecay < 1)) hitDecay = DEFAULTS.hitDecay;
+		if (minMult >= maxMult) {
+			minMult = DEFAULTS.minMult;
+			maxMult = DEFAULTS.maxMult;
+		}
+		if (minStep > baseStep) {
+			minStep = DEFAULTS.minStep;
+			baseStep = DEFAULTS.baseStep;
+		}
+		if (mult == null || step == null || mult.length != slices || step.length != slices) resetArrays();
+		for (int i = 0; i < slices; i++) {
+			mult[i] = AimModel.clamp(Double.isFinite(mult[i]) ? mult[i] : 1.0, minMult, maxMult);
+			step[i] = AimModel.clamp(Double.isFinite(step[i]) ? step[i] : baseStep, minStep, baseStep);
+		}
+	}
+
+	private static double positive(double v, double fallback) {
+		return Double.isFinite(v) && v > 0 ? v : fallback;
 	}
 
 	void resetArrays() {
