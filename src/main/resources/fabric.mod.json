@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "omniaim",
+	"version": "${version}",
+	"name": "OmniAim",
+	"description": "Per-direction mouse speed that learns from your missed and landed hits.",
+	"authors": ["candyest"],
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["com.omniaim.client.OmniAimClient"]
+	},
+	"mixins": [
+		{ "config": "omniaim.client.mixins.json", "environment": "client" }
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
