@@ -3,6 +3,7 @@ package com.omniaim.core;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -39,7 +40,8 @@ public final class OmniAimConfig {
 			try {
 				c = GSON.fromJson(Files.readString(p), OmniAimConfig.class);
 			} catch (Exception e) {
-				LOG.log(System.Logger.Level.WARNING, "OmniAim: unreadable " + p + ", using defaults", e);
+				LOG.log(System.Logger.Level.WARNING, "OmniAim: unreadable " + p + ", using defaults; old file kept as .bak", e);
+				backup(p);
 			}
 		}
 		if (c == null) c = new OmniAimConfig();
@@ -54,9 +56,22 @@ public final class OmniAimConfig {
 			Files.createDirectories(p.toAbsolutePath().getParent());
 			Path tmp = p.resolveSibling(p.getFileName() + ".tmp");
 			Files.writeString(tmp, GSON.toJson(this));
-			Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			try {
+				Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			} catch (AtomicMoveNotSupportedException e) {
+				Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING);
+			}
 		} catch (IOException e) {
 			LOG.log(System.Logger.Level.WARNING, "OmniAim: could not save " + p, e);
+		}
+	}
+
+	/** Keeps a broken file so a typo doesn't throw away learned values when defaults get saved over it. */
+	private static void backup(Path p) {
+		try {
+			Files.copy(p, p.resolveSibling(p.getFileName() + ".bak"), StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException e) {
+			LOG.log(System.Logger.Level.WARNING, "OmniAim: could not back up " + p, e);
 		}
 	}
 

@@ -58,6 +58,10 @@ class AimModelTest {
 		assertEquals(0.05, cfg.step[0]);
 	}
 	@Test void scaleUsesSliceMult() { cfg.mult[0] = 1.5; assertEquals(1.5, model().multiplierFor(3, 0), 1e-9); }
+	@Test void scaleUsesRecentDirection() { // slow diagonal arriving as a lone (1,0) count still uses the diagonal slice
+		cfg.mult[1] = 1.5;
+		assertEquals(1.5, model().multiplierFor(1, 0, 5, 5), 1e-9);
+	}
 	@Test void scaleOfZeroIsOne()   { assertEquals(1.0, model().multiplierFor(0, 0)); }
 
 	@Test void hitShrinksStep()  { model().onHit(10, 0); assertEquals(0.045, cfg.step[0], 1e-9); }

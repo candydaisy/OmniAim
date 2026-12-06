@@ -26,6 +26,14 @@ public final class AimModel {
 	}
 
 	/**
+	 * Picks the slice from the current delta plus recent motion (rx, ry), so slow diagonals that arrive
+	 * as single axis-aligned counts at high FPS use the same slice that learning updates.
+	 */
+	public double multiplierFor(double dx, double dy, double rx, double ry) {
+		return multiplierFor(dx + rx, dy + ry);
+	}
+
+	/**
 	 * A miss: (ex, ey) is the offset from crosshair to target, (mx, my) the recent motion.
 	 * Returns true if it counted.
 	 */

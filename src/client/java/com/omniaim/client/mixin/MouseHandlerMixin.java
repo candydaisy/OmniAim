@@ -19,9 +19,12 @@ public abstract class MouseHandlerMixin {
 	private void omniaim$scale(double mousea, CallbackInfo ci) {
 		double dx = accumulatedDX, dy = accumulatedDY;
 		if (dx == 0 && dy == 0) return;
-		double m = OmniAimClient.MODEL.multiplierFor(dx, dy);
+		long now = Util.getMillis();
+		// Slice from ~30 ms of recent motion too, so it matches the direction learning blames.
+		double[] recent = OmniAimClient.HISTORY.sumWithin(30, now);
+		double m = OmniAimClient.MODEL.multiplierFor(dx, dy, recent[0], recent[1]);
 		accumulatedDX = dx * m;
 		accumulatedDY = dy * m;
-		OmniAimClient.HISTORY.add(dx * m, dy * m, Util.getMillis());
+		OmniAimClient.HISTORY.add(dx * m, dy * m, now);
 	}
 }

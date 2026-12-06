@@ -19,6 +19,11 @@ class OmniAimConfigTest {
 		Files.writeString(dir.resolve("c.json"), "{nope");
 		assertEquals(8, OmniAimConfig.load(dir.resolve("c.json")).slices);
 	}
+	@Test void corruptFileIsBackedUp() throws Exception {
+		Files.writeString(dir.resolve("c.json"), "{\"slices\": 8.5}");
+		OmniAimConfig.load(dir.resolve("c.json"));
+		assertEquals("{\"slices\": 8.5}", Files.readString(dir.resolve("c.json.bak")));
+	}
 	@Test void wrongTypesGiveDefaults() throws Exception {
 		Files.writeString(dir.resolve("c.json"), "{\"slices\": \"lots\"}");
 		assertEquals(8, OmniAimConfig.load(dir.resolve("c.json")).slices);
