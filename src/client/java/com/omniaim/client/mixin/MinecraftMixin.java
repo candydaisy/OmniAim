@@ -25,7 +25,7 @@ public abstract class MinecraftMixin {
 		if (player == null || mc.level == null || mc.hitResult == null || mc.missTime > 0
 				|| player.isHandsBusy() || player.isSpectator()) return;
 		// Smooth camera lags the input, so targets always look "ahead": learning would only ever speed up.
-		if (mc.options.smoothCamera) return;
+		if (mc.options.smoothCamera || !OmniAimClient.CONFIG.enabled) return;
 
 		OmniAimConfig cfg = OmniAimClient.CONFIG;
 		long now = Util.getMillis();

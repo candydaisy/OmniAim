@@ -25,6 +25,8 @@ public final class OmniAimConfig {
 	public double hitDecay = 0.9;
 	public double minMult = 0.5;
 	public double maxMult = 2.0;
+	/** Off: plain vanilla mouse, nothing learned. Learned values are kept. */
+	public boolean enabled = true;
 	public boolean learning = true;
 	/** "swing": judge at the moment of the swing (A). "replay": replay the last 500 ms of aim path (B). */
 	public String detector = "swing";
@@ -105,6 +107,21 @@ public final class OmniAimConfig {
 			mult[i] = AimModel.clamp(Double.isFinite(mult[i]) ? mult[i] : 1.0, minMult, maxMult);
 			step[i] = AimModel.clamp(Double.isFinite(step[i]) ? step[i] : baseStep, minStep, baseStep);
 		}
+	}
+
+	/** Changes the slice count, carrying learning over: each new slice takes the old slice its centre falls in. */
+	public void setSlices(int n) {
+		if (n < 4 || n > 64 || Integer.bitCount(n) != 1 || n == slices) return;
+		double[] m = new double[n], st = new double[n];
+		for (int i = 0; i < n; i++) {
+			double a = 2 * Math.PI * i / n;
+			int old = AimModel.sliceOf(Math.cos(a), Math.sin(a), slices);
+			m[i] = mult[old];
+			st[i] = step[old];
+		}
+		slices = n;
+		mult = m;
+		step = st;
 	}
 
 	private static double positive(double v, double fallback) {

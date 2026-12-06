@@ -10,6 +10,23 @@ import org.junit.jupiter.api.io.TempDir;
 class OmniAimConfigTest {
 	@TempDir Path dir;
 
+	@Test void changingSlicesKeepsLearning() { // 8 -> 16: each new slice takes the old slice its centre falls in
+		var c = new OmniAimConfig();
+		c.mult[0] = 1.4;
+		c.mult[2] = 0.7;
+		c.setSlices(16);
+		assertEquals(16, c.mult.length);
+		assertEquals(1.4, c.mult[0], 1e-9);
+		assertEquals(0.7, c.mult[4], 1e-9); // straight down: slice 2 of 8, slice 4 of 16
+		c.setSlices(4);
+		assertEquals(1.4, c.mult[0], 1e-9);
+		assertEquals(0.7, c.mult[1], 1e-9);
+	}
+	@Test void badSliceCountIgnored() {
+		var c = new OmniAimConfig();
+		c.setSlices(6);
+		assertEquals(8, c.slices);
+	}
 	@Test void unknownDetectorFallsBackToSwing() {
 		var c = new OmniAimConfig();
 		c.detector = "foo";

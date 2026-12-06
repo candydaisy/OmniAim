@@ -1,0 +1,11 @@
+{
+  "key.category.omniaim.main": "OmniAim",
+  "key.omniaim.settings": "Open OmniAim settings",
+  "omniaim.settings": "OmniAim",
+  "omniaim.enabled": "OmniAim",
+  "omniaim.slices": "Direction slices",
+  "omniaim.detector": "Miss check",
+  "omniaim.detector.swing": "At swing",
+  "omniaim.detector.replay": "Aim replay",
+  "omniaim.learning": "Learning"
+}

@@ -21,8 +21,8 @@ direction settles on the speed the player actually aims well with.
 
 ## Non-goals (for now)
 
-- No settings screen. Config is a JSON file; deleting it resets learning.
-- No keybinds (toggle/reset). Easy to add later if wanted.
+- Settings screen (key O, rebindable): on/off, slice count (learning carried over), miss check, learning. Deleting the JSON file resets learning.
+- No reset button yet.
 - No learning from block breaking or attacking with no target nearby.
 - No spreading a change to neighbouring slices.
 - Trajectory replay (approach B) is a later phase, see the end of this doc.

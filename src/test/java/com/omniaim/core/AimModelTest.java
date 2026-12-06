@@ -78,4 +78,15 @@ class AimModelTest {
 	}
 	@Test void hitNeverChangesMult() { model().onHit(10, 0); assertEquals(1.0, cfg.mult[0]); }
 	@Test void hitWithoutMotionIgnored() { model().onHit(0.5, 0); assertEquals(0.05, cfg.step[0]); }
+
+	@Test void disabledIsPlainMouse() {
+		cfg.mult[0] = 1.5;
+		cfg.enabled = false;
+		var m = model();
+		assertEquals(1.0, m.multiplierFor(3, 0), 1e-9);
+		assertFalse(m.onMiss(5, 0, 10, 0));
+		m.onHit(10, 0);
+		assertEquals(1.5, cfg.mult[0]);
+		assertEquals(0.05, cfg.step[0]);
+	}
 }

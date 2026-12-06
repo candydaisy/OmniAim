@@ -22,7 +22,7 @@ public final class AimModel {
 
 	public double multiplierFor(double dx, double dy) {
 		int s = sliceOf(dx, dy, cfg.slices);
-		return s < 0 ? 1.0 : cfg.mult[s];
+		return s < 0 || !cfg.enabled ? 1.0 : cfg.mult[s];
 	}
 
 	/**
@@ -39,13 +39,13 @@ public final class AimModel {
 	 */
 	public boolean onMiss(double ex, double ey, double mx, double my) {
 		double len = Math.hypot(mx, my);
-		if (!cfg.learning || len < MIN_MOTION) return false;
+		if (!learns() || len < MIN_MOTION) return false;
 		return applyMiss(sliceOf(mx, my, cfg.slices), (ex * mx + ey * my) / len);
 	}
 
 	/** along > 0: fell short (speed up). along < 0: overshot (slow down). */
 	public boolean applyMiss(int s, double along) {
-		if (!cfg.learning || s < 0) return false;
+		if (!learns() || s < 0) return false;
 		double delta = cfg.step[s] * clamp(along / cfg.refAngle, -1, 1);
 		cfg.mult[s] = clamp(cfg.mult[s] * (1 + delta), cfg.minMult, cfg.maxMult);
 		cfg.step[s] = Math.min(cfg.baseStep, cfg.step[s] / cfg.hitDecay);
@@ -53,9 +53,13 @@ public final class AimModel {
 	}
 
 	public void onHit(double mx, double my) {
-		if (!cfg.learning || Math.hypot(mx, my) < MIN_MOTION) return;
+		if (!learns() || Math.hypot(mx, my) < MIN_MOTION) return;
 		int s = sliceOf(mx, my, cfg.slices);
 		cfg.step[s] = Math.max(cfg.minStep, cfg.step[s] * cfg.hitDecay);
+	}
+
+	private boolean learns() {
+		return cfg.enabled && cfg.learning;
 	}
 
 	static double clamp(double v, double lo, double hi) {

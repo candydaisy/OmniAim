@@ -9,14 +9,18 @@ import java.nio.file.Path;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public final class OmniAimClient implements ClientModInitializer {
 	public static OmniAimConfig CONFIG = new OmniAimConfig();
@@ -56,8 +60,11 @@ public final class OmniAimClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		CONFIG = OmniAimConfig.load(configPath());
 		MODEL = new AimModel(CONFIG);
+		KeyMapping settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.omniaim.settings", InputConstants.KEY_O,
+				KeyMapping.Category.register(Identifier.fromNamespaceAndPath("omniaim", "main"))));
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-			if (!"replay".equals(CONFIG.detector) || mc.player == null || mc.level == null) return;
+			while (settingsKey.consumeClick()) mc.gui.setScreen(new OmniAimScreen(mc.gui.screen()));
+			if (!CONFIG.enabled || !"replay".equals(CONFIG.detector) || mc.player == null || mc.level == null) return;
 			long now = Util.getMillis();
 			forEachCandidate(mc, (e, box, dist, off) -> DETECTOR.record(now, e.getId(), off[0], off[1]));
 		});
