@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "com.omniaim.client.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": [],
+	"client": ["MinecraftMixin", "MouseHandlerMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	},
