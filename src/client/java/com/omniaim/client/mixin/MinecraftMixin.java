@@ -43,14 +43,16 @@ public abstract class MinecraftMixin {
 		Vec3 eye = player.getEyePosition();
 		for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(cfg.targetRange),
 				e -> e != player && e.isAlive() && !e.isSpectator() && !e.isInvisible())) {
-			Vec3 d = e.getBoundingBox().getCenter().subtract(eye);
+			AABB box = e.getBoundingBox();
+			Vec3 d = box.getCenter().subtract(eye);
 			if (d.length() > cfg.targetRange) continue;
-			double[] off = AimGeometry.offsetToTarget(player.getYRot(), player.getXRot(), d.x, d.y, d.z);
+			double[] off = AimGeometry.offsetToBox(player.getYRot(), player.getXRot(), eye.x, eye.y, eye.z,
+					box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
 			double angle = Math.hypot(off[0], off[1]);
 			if (angle <= cfg.targetCone && angle < bestAngle) {
 				bestAngle = angle;
 				best = off;
-				bestBox = e.getBoundingBox();
+				bestBox = box;
 				bestDist = d.length();
 			}
 		}

@@ -70,14 +70,14 @@ direction settles on the speed the player actually aims well with.
 - Hook the client attack action (vanilla `Minecraft` start-attack path). A swing is a miss
   when the crosshair hit result is not an entity (air or block).
 - Find a target: the closest living entity (not the player, not spectators, not invisible)
-  within `targetRange` (default 6 blocks) whose centre is within `targetCone` degrees of the look
+  within `targetRange` (default 6 blocks) whose hitbox edge nearest the crosshair is within `targetCone` degrees of the look
   direction (default 12°). None -> ignore the swing.
 - Recent motion `m` = sum of history deltas in the window. If `|m|` is below a small threshold,
   ignore the swing (no direction to blame).
 
 ### 4. Fell short or overshot (A)
 
-- `e` = angular offset from look direction to the target's hitbox centre, as
+- `e` = angular offset from look direction to the point of the target's hitbox nearest the crosshair, as
   `(Δyaw, Δpitch)` in degrees, wrapped to [-180, 180]. This is in the same space as mouse motion
   (+yaw = right, +pitch = down).
 - `along = e · unit(m)`: how far the target lies along the direction the player was moving.
