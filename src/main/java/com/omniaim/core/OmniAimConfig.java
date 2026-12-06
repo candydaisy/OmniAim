@@ -26,6 +26,8 @@ public final class OmniAimConfig {
 	public double minMult = 0.5;
 	public double maxMult = 2.0;
 	public boolean learning = true;
+	/** "swing": judge at the moment of the swing (A). "replay": replay the last 500 ms of aim path (B). */
+	public String detector = "swing";
 	public double[] mult;
 	public double[] step;
 
@@ -80,6 +82,7 @@ public final class OmniAimConfig {
 			LOG.log(System.Logger.Level.WARNING, "OmniAim: slices must be a power of two from 4 to 64, got " + slices + ", using 8");
 			slices = 8;
 		}
+		if (!"swing".equals(detector) && !"replay".equals(detector)) detector = "swing";
 		if (historyMs < 10 || historyMs > 2000) historyMs = DEFAULTS.historyMs;
 		targetRange = positive(targetRange, DEFAULTS.targetRange);
 		targetCone = positive(targetCone, DEFAULTS.targetCone);

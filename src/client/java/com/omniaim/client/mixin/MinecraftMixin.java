@@ -1,13 +1,12 @@
 package com.omniaim.client.mixin;
 
 import com.omniaim.client.OmniAimClient;
-import com.omniaim.core.AimGeometry;
+import com.omniaim.core.AimModel;
 import com.omniaim.core.OmniAimConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,43 +28,50 @@ public abstract class MinecraftMixin {
 		if (mc.options.smoothCamera) return;
 
 		OmniAimConfig cfg = OmniAimClient.CONFIG;
-		double[] m = OmniAimClient.HISTORY.sumWithin(cfg.historyMs, Util.getMillis());
+		long now = Util.getMillis();
+		double[] m = OmniAimClient.HISTORY.sumWithin(cfg.historyMs, now);
 		if (mc.hitResult.getType() == HitResult.Type.ENTITY) {
 			OmniAimClient.MODEL.onHit(m[0], m[1]);
-			OmniAimClient.HISTORY.clear();
+			forget();
 			return;
 		}
 
-		double[] best = null;
-		AABB bestBox = null;
-		double bestDist = 0;
-		double bestAngle = Double.MAX_VALUE;
-		Vec3 eye = player.getEyePosition();
-		for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(cfg.targetRange),
-				e -> e != player && e.isAlive() && !e.isSpectator() && !e.isInvisible())) {
-			AABB box = e.getBoundingBox();
-			Vec3 d = box.getCenter().subtract(eye);
-			if (d.length() > cfg.targetRange) continue;
-			double[] off = AimGeometry.offsetToBox(player.getYRot(), player.getXRot(), eye.x, eye.y, eye.z,
-					box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+		LivingEntity[] best = {null};
+		double[][] bestOff = {null};
+		double[] bestDist = {0}, bestAngle = {Double.MAX_VALUE};
+		OmniAimClient.forEachCandidate(mc, (e, box, dist, off) -> {
 			double angle = Math.hypot(off[0], off[1]);
-			if (angle <= cfg.targetCone && angle < bestAngle) {
-				bestAngle = angle;
-				best = off;
-				bestBox = box;
-				bestDist = d.length();
+			if (angle <= cfg.targetCone && angle < bestAngle[0]) {
+				bestAngle[0] = angle;
+				best[0] = e;
+				bestOff[0] = off;
+				bestDist[0] = dist;
 			}
-		}
-		if (best == null) return; // swinging at nothing: nothing to learn
+		});
+		if (best[0] == null) return; // swinging at nothing: nothing to learn
+		Vec3 eye = player.getEyePosition();
 		// Crosshair already on the target: out of reach, not an aim miss.
-		if (bestBox.clip(eye, eye.add(player.getViewVector(1).scale(cfg.targetRange))).isPresent()) return;
+		if (best[0].getBoundingBox().clip(eye, eye.add(player.getViewVector(1).scale(cfg.targetRange))).isPresent()) return;
 		// A block in front of the target took the swing (mining, mob behind cover): not an aim miss.
-		if (mc.hitResult.getType() == HitResult.Type.BLOCK && mc.hitResult.getLocation().distanceTo(eye) < bestDist) return;
+		if (mc.hitResult.getType() == HitResult.Type.BLOCK && mc.hitResult.getLocation().distanceTo(eye) < bestDist[0]) return;
 
-		// Slices follow the hand, so map the camera offset back into mouse space.
-		if (mc.options.invertMouseX().get()) best[0] = -best[0];
-		if (mc.options.invertMouseY().get()) best[1] = -best[1];
-		OmniAimClient.MODEL.onMiss(best[0], best[1], m[0], m[1]);
+		double[] e = bestOff[0];
+		if ("replay".equals(cfg.detector)) {
+			int id = best[0].getId();
+			OmniAimClient.DETECTOR.record(now, id, e[0], e[1]); // the exact swing-time sample, not the last tick's
+			if (Math.hypot(m[0], m[1]) >= AimModel.MIN_MOTION) {
+				double err = OmniAimClient.DETECTOR.judge(id, m[0], m[1], now);
+				if (!Double.isNaN(err)) OmniAimClient.MODEL.applyMiss(AimModel.sliceOf(m[0], m[1], cfg.slices), err);
+			}
+		} else {
+			OmniAimClient.MODEL.onMiss(e[0], e[1], m[0], m[1]);
+		}
+		forget();
+	}
+
+	/** After a judged swing, so rapid clicks don't count the same motion twice. */
+	private static void forget() {
 		OmniAimClient.HISTORY.clear();
+		OmniAimClient.DETECTOR.clear();
 	}
 }

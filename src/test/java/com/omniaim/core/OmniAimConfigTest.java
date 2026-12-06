@@ -10,6 +10,18 @@ import org.junit.jupiter.api.io.TempDir;
 class OmniAimConfigTest {
 	@TempDir Path dir;
 
+	@Test void unknownDetectorFallsBackToSwing() {
+		var c = new OmniAimConfig();
+		c.detector = "foo";
+		c.sanitize();
+		assertEquals("swing", c.detector);
+	}
+	@Test void replayDetectorKept() {
+		var c = new OmniAimConfig();
+		c.detector = "replay";
+		c.sanitize();
+		assertEquals("replay", c.detector);
+	}
 	@Test void missingFileGivesDefaults() {
 		var c = OmniAimConfig.load(dir.resolve("x.json"));
 		assertEquals(8, c.slices);
